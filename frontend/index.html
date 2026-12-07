@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contract Review &amp; Obligation Management Agent</title>
+  <meta name="description" content="Evidence-grounded, human-controlled contract review (RAG + LangGraph). Synthetic data only.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3a5f'/%3E%3Cpath d='M9 8h10l4 4v12H9z' fill='none' stroke='%23e9d8a6' stroke-width='2'/%3E%3Cpath d='M12 16h8M12 20h6' stroke='%23e9d8a6' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- ================= Top bar ================= -->
+  <header class="topbar" role="banner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">§</span>
+      <div class="brand-text">
+        <span class="brand-title">Contract Review Agent</span>
+        <span class="brand-sub">Evidence-grounded · Counsel-controlled</span>
+      </div>
+    </div>
+
+    <nav class="view-nav" aria-label="Main views">
+      <button type="button" class="view-tab is-active" data-view="workspace" aria-current="page">Workspace</button>
+      <button type="button" class="view-tab" data-view="playbooks">Playbooks &amp; Live RAG</button>
+    </nav>
+
+    <div class="topbar-controls">
+      <label class="control">
+        <span class="control-label">Matter</span>
+        <select id="matterSelect" aria-label="Active matter"></select>
+      </label>
+      <label class="control">
+        <span class="control-label">Demo user</span>
+        <select id="userSelect" aria-label="Active demo user"></select>
+      </label>
+      <span id="roleBadge" class="role-badge" aria-live="polite">—</span>
+      <button type="button" id="healthBadge" class="health-badge" title="System health">Checking…</button>
+    </div>
+  </header>
+
+  <!-- ================= Workspace view ================= -->
+  <main id="main-content" class="view-container">
+    <section id="view-workspace" class="view workspace" aria-label="Workspace">
+      <aside class="sidebar" aria-label="Matter, files and runs">
+        <section class="card" id="matterCard" aria-live="polite">
+          <p class="muted">Loading matter…</p>
+        </section>
+
+        <section class="card" aria-labelledby="filesHeading">
+          <div class="card-head">
+            <h2 id="filesHeading">Contract files</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="refreshFilesBtn" title="Refresh files">↻</button>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button"
+               aria-describedby="dropHint" aria-label="Upload a contract file">
+            <input type="file" id="fileInput" accept=".pdf,.csv,.json" hidden>
+            <span class="dropzone-icon" aria-hidden="true">⇪</span>
+            <span><strong>Drop a contract here</strong> or <span class="link-like">browse</span></span>
+            <span id="dropHint" class="dropzone-hint">Text-based PDF, CSV or JSON · synthetic data only</span>
+          </div>
+          <div id="uploadMsg" class="inline-msg" role="status" aria-live="polite"></div>
+
+          <ul id="fileList" class="file-list" aria-label="Contract files in this matter"></ul>
+
+          <button type="button" class="btn btn-primary btn-block" id="startBtn" disabled>
+            Start Review
+          </button>
+          <p class="hint">Runs Secure Intake → … → Validation, then pauses for Counsel Review.</p>
+        </section>
+
+        <section class="card" aria-labelledby="runsHeading">
+          <div class="card-head">
+            <h2 id="runsHeading">Run history</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="refreshRunsBtn" title="Refresh runs">↻</button>
+          </div>
+          <ul id="runList" class="run-list" aria-label="Workflow runs in this matter"></ul>
+        </section>
+      </aside>
+
+      <section id="inspector" class="inspector" aria-live="polite" aria-label="Run inspector">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">§</div>
+          <h2>No run selected</h2>
+          <p>Pick a contract file and press <strong>Start Review</strong>, or open a run from the history.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= Playbooks & Live RAG view ================= -->
+    <section id="view-playbooks" class="view playbooks hidden" aria-label="Playbooks and live RAG">
+      <div class="pb-grid">
+        <div class="pb-col">
+          <section class="card" aria-labelledby="pbHeading">
+            <div class="card-head">
+              <h2 id="pbHeading">Approved playbooks</h2>
+              <span class="muted small">Versioned benchmarks used for every comparison</span>
+            </div>
+            <div id="playbookList"><p class="muted">Loading…</p></div>
+          </section>
+        </div>
+
+        <div class="pb-col">
+          <section class="card" aria-labelledby="ragHeading">
+            <div class="card-head">
+              <h2 id="ragHeading">Live top-3 RAG search</h2>
+              <span class="muted small" id="ragScope">Matter scope: —</span>
+            </div>
+            <form id="ragForm" class="rag-form">
+              <label for="ragQuery" class="field-label">Clause text or question</label>
+              <textarea id="ragQuery" rows="4" required minlength="3" maxlength="2000"
+                        placeholder="e.g. The Supplier's total liability shall not exceed the Fees paid in the 3 months before the claim."></textarea>
+              <div class="rag-presets" aria-label="Example queries">
+                <button type="button" class="chip" data-q="The Supplier's total aggregate liability shall not exceed the Fees paid in the 3 months before the claim. Nothing limits the Customer's liability.">Liability cap</button>
+                <button type="button" class="chip" data-q="This Agreement will automatically renew for successive renewal terms of 24 months unless the Customer gives notice of non-renewal at least 90 days before the end of the term.">Auto-renewal</button>
+                <button type="button" class="chip" data-q="The Supplier shall notify the Customer of any personal data breach without undue delay." data-type="Data Protection">Data breach (no rule)</button>
+                <button type="button" class="chip" data-q="Recipe for masala dosa batter with rice and urad dal.">Unrelated query</button>
+              </div>
+              <div class="rag-row">
+                <label class="control grow">
+                  <span class="field-label">Clause-type filter (optional)</span>
+                  <select id="ragClauseType"><option value="">Any clause type</option></select>
+                </label>
+                <button type="submit" class="btn btn-primary" id="ragBtn">Retrieve top-3</button>
+              </div>
+            </form>
+            <div id="ragResult" aria-live="polite"></div>
+          </section>
+
+          <section class="card" aria-labelledby="cfgHeading">
+            <div class="card-head"><h2 id="cfgHeading">Configuration snapshot</h2>
+              <span class="muted small">No secrets are ever returned</span></div>
+            <div id="configPanel"><p class="muted">Loading…</p></div>
+          </section>
+
+          <section class="card" aria-labelledby="graphHeading">
+            <div class="card-head"><h2 id="graphHeading">Predefined LangGraph workflow</h2></div>
+            <div id="graphPanel"><p class="muted">Loading…</p></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Synthetic data only · Draft findings require authorised counsel approval · No legal advice
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

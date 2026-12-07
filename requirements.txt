@@ -1,0 +1,44 @@
+# =====================================================================
+# Contract Review & Obligation Management Agent - Python 3.11+
+# Install:  pip install -r requirements.txt
+# =====================================================================
+
+# --- Backend API (BRD 8: Python 3.11+ and FastAPI) -------------------
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9          # file upload (PDF / CSV / JSON intake)
+pydantic>=2.7,<3.0               # schema validation of every node output
+pydantic-settings>=2.3           # typed config loaded from .env
+python-dotenv>=1.0               # API keys stay in backend env vars only
+
+# --- Database (BRD 8: SQLite or PostgreSQL) --------------------------
+sqlalchemy>=2.0,<3.0             # SQLite by default; set DATABASE_URL for Postgres
+# psycopg[binary]>=3.1           # uncomment only if you switch to PostgreSQL
+
+# --- Document / data processing (BRD 8: PyMuPDF plus pandas) --------
+pymupdf>=1.24                    # text-based PDF parsing
+pandas>=2.2                      # structured CSV / JSON contracts
+python-dateutil>=2.9             # due date / notice period normalisation
+
+# --- RAG: embeddings + vector store (BRD 8, 15) ----------------------
+sentence-transformers>=3.0       # fixed model: all-MiniLM-L6-v2
+chromadb>=0.5                    # single vector store, persisted locally
+langchain-text-splitters>=0.2    # 500-800 char chunks, 50-100 char overlap
+
+# --- Agentic AI (BRD 5.2, 6: LangGraph state graph + interrupt) -----
+langgraph>=0.2                   # 8-node predefined graph + human interrupt
+langgraph-checkpoint-sqlite>=2.0 # persists paused run at Counsel Review
+langchain-core>=0.3
+
+# --- LLM (BRD 8: ONE approved hosted or local model) ----------------
+langchain-groq>=0.2              # default: hosted Llama via Groq (key in .env)
+# langchain-ollama>=0.2          # alternative: fully local model via Ollama
+
+# --- Report output ---------------------------------------------------
+jinja2>=3.1                      # HTML report template
+reportlab>=4.2                   # PDF export of final approved report
+
+# --- Testing (BRD 8, 11: Pytest; Postman collection kept in /postman)
+pytest>=8.2
+pytest-asyncio>=0.23
+httpx>=0.27                      # FastAPI TestClient
